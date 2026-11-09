@@ -118,6 +118,7 @@ public class DesktopModeTouchEventListener
     private boolean mIsCustomHeaderGesture;
     private boolean mIsResizeGesture;
     private boolean mIsDragging;
+    private final WaydroidCaptionMove mWaydroidCaptionMove = new WaydroidCaptionMove();
     private boolean mDragInterrupted;
     private boolean mLongClickDisabled;
     private int mDragPointerId = -1;
@@ -508,6 +509,14 @@ public class DesktopModeTouchEventListener
                 taskInfo.userId);
         final boolean dragAllowed =
                 !desktopRepository.isTaskInFullImmersiveState(taskInfo.taskId);
+        if (mWaydroidCaptionMove.onMotionEvent(taskInfo.taskId, e,
+                dragAllowed && !decoration.isHandlingDragResize(), touchingButton,
+                ViewConfiguration.get(mContext).getScaledTouchSlop(), mDragPositioningCallback)) {
+            if (e.getActionMasked() == ACTION_UP || e.getActionMasked() == ACTION_CANCEL) {
+                v.setPressed(false);
+            }
+            return true;
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 if (dragAllowed) {

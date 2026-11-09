@@ -136,6 +136,34 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOWING_EDGE_DRAG_RESIZE)
+    public void testSquareCornersPermitInsetMouseResize() {
+        verifySquareCornerInset();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_WINDOWING_EDGE_DRAG_RESIZE)
+    public void testSquareCornersPermitLegacyInsetMouseResize() {
+        verifySquareCornerInset();
+    }
+
+    private static void verifySquareCornerInset() {
+        final DragResizeWindowGeometry geometry = new DragResizeWindowGeometry(
+                0, TASK_SIZE, EDGE_RESIZE_THICKNESS, EDGE_RESIZE_HANDLE_INSET,
+                FINE_CORNER_SIZE, LARGE_CORNER_SIZE, DragResizeWindowGeometry.DisabledEdge.NONE);
+        final Point[] points = {LEFT_INSET_POINT, RIGHT_INSET_POINT,
+                TOP_INSET_POINT, BOTTOM_INSET_POINT};
+        final int[] edges = {CTRL_TYPE_LEFT, CTRL_TYPE_RIGHT, CTRL_TYPE_TOP, CTRL_TYPE_BOTTOM};
+        for (int i = 0; i < points.length; i++) {
+            assertThat(geometry.calculateCtrlType(false, true, points[i].x, points[i].y))
+                    .isEqualTo(edges[i]);
+        }
+        assertThat(geometry.calculateCtrlType(false, true,
+                TASK_SIZE.getWidth() / 2, TASK_SIZE.getHeight() / 2))
+                .isEqualTo(CTRL_TYPE_UNDEFINED);
+    }
+
+    @Test
     public void testRegionUnionContainsEdges() {
         Region region = new Region();
         GEOMETRY.union(region);

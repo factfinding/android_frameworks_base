@@ -459,8 +459,13 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             SurfaceControl.Transaction startT, RelayoutResult<T> outResult) {
         if (mDecorationContainerSurface == null) {
             final SurfaceControl.Builder builder = mSurfaceControlBuilderSupplier.get();
+            // Task surfaces may precede their base intent; label Shell-owned decorations
+            // explicitly so their buffers follow the same Waydroid host window as the app.
+            final String packageName = mTaskInfo.baseActivity != null
+                    ? mTaskInfo.baseActivity.getPackageName() : "android";
             mDecorationContainerSurface = builder
-                    .setName("Decor container of Task=" + mTaskInfo.taskId)
+                    .setName("TID:" + mTaskInfo.taskId + "#" + packageName
+                            + "/Decor container of Task=" + mTaskInfo.taskId)
                     .setContainerLayer()
                     .setParent(mTaskSurface)
                     .setCallsite("WindowDecoration.updateDecorationContainerSurface")

@@ -154,6 +154,8 @@ android_library {
         "WindowManager-Shell-lite-proto",
         "WindowManager-Shell-proto",
         "WindowManager-Shell-shared",
+        "vendor.waydroid.window-V1.3-java",
+        "vendor.waydroid.window-V1.4-java",
         "am_flags_lib",
         "androidx-constraintlayout_constraintlayout",
         "androidx.appcompat_appcompat",

@@ -17,6 +17,7 @@
 package com.android.internal.util;
 
 import android.os.Build;
+import android.os.PatternMatcher;
 import android.os.SystemProperties;
 import android.util.Log;
 
@@ -27,6 +28,36 @@ public final class WaydroidAppCompat {
     private static final String TAG = "WaydroidAppCompat";
 
     private WaydroidAppCompat() {}
+
+    /** Per-package overrides take precedence over the legacy wildcard list. */
+    public static boolean isMouseAsTouchEnabled(String packageName) {
+        if (packageName == null || packageName.isEmpty()) {
+            return false;
+        }
+        return resolveMouseAsTouch(packageName,
+                SystemProperties.get("persist.waydroid.fake_touch." + packageName),
+                SystemProperties.get("persist.waydroid.fake_touch"));
+    }
+
+    private static boolean resolveMouseAsTouch(String packageName, String override, String legacy) {
+        if (packageName == null || packageName.isEmpty()) {
+            return false;
+        }
+        if ("1".equals(override)) {
+            return true;
+        }
+        if ("0".equals(override)) {
+            return false;
+        }
+        // Missing or invalid overrides retain the original Waydroid behaviour.
+        for (String pattern : legacy.split(",")) {
+            String glob = pattern.replace(".", "\\.").replace("*", ".*");
+            if (new PatternMatcher(glob, PatternMatcher.PATTERN_SIMPLE_GLOB).match(packageName)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Called after zygote fork, before loading application code or providers. */
     public static void apply(String packageName) {

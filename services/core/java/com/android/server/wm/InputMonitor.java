@@ -54,6 +54,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.InputConfig;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.EventLog;
@@ -265,6 +266,19 @@ final class InputMonitor {
         // window within the primary task but should not get any touches going to the secondary
         // task.
         int flags = w.mAttrs.flags;
+        final boolean hiddenHostSystemBar =
+                (w.mAttrs.type == TYPE_STATUS_BAR || w.mAttrs.type == TYPE_STATUS_BAR_ADDITIONAL
+                        || w.mAttrs.type == TYPE_NAVIGATION_BAR
+                        || w.mAttrs.type == TYPE_NAVIGATION_BAR_PANEL
+                        || w.mAttrs.type == TYPE_NOTIFICATION_SHADE)
+                && SystemProperties.getBoolean("persist.waydroid.multi_windows", false)
+                && !"Waydroid".equals(SystemProperties.get("waydroid.active_apps", "Waydroid"))
+                && !mService.mPolicy.isKeyguardShowing();
+        if (hiddenHostSystemBar) {
+            // These Android surfaces are not exported as host windows. In
+            // particular they must not steal clicks on a fullscreen caption.
+            flags |= FLAG_NOT_TOUCHABLE;
+        }
         if (w.mAttrs.isModal()) {
             flags = flags | FLAG_NOT_TOUCH_MODAL;
         }
@@ -274,7 +288,7 @@ final class InputMonitor {
                         w.mAttrs.type, flags, w.mAttrs.inputFeatures),
                 InputConfigAdapter.getMask());
 
-        final boolean focusable = w.canReceiveKeys()
+        final boolean focusable = !hiddenHostSystemBar && w.canReceiveKeys()
                 && (mDisplayContent.hasOwnFocus() || mDisplayContent.isOnTop());
         inputWindowHandle.setFocusable(focusable);
 

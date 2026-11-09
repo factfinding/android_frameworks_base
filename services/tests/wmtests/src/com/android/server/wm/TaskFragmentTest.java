@@ -358,6 +358,32 @@ public class TaskFragmentTest extends WindowTestsBase {
     }
 
     @Test
+    public void testVisibility_waydroidHostFullscreenKeepsSiblingVisible() {
+        checkWaydroidFullscreenSiblingVisibility(true, TASK_FRAGMENT_VISIBILITY_VISIBLE);
+    }
+
+    @Test
+    public void testVisibility_waydroidFullUiKeepsAndroidOcclusion() {
+        checkWaydroidFullscreenSiblingVisibility(false, TASK_FRAGMENT_VISIBILITY_INVISIBLE);
+    }
+
+    private void checkWaydroidFullscreenSiblingVisibility(boolean seamless, int expected) {
+        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
+        createActivityRecord(bottomTask);
+        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
+        topTask.setBounds(null);
+        final ActivityRecord topActivity = createActivityRecord(topTask);
+        topActivity.setOccludesParent(true);
+        // Substitute only the mode predicate; exercise real task visibility,
+        // without modifying persistent device properties in instrumentation.
+        doReturn(seamless).when(bottomTask).isWaydroidSeamlessTask();
+        doReturn(seamless).when(topTask).isWaydroidSeamlessTask();
+        assertEquals(expected, bottomTask.getVisibility(topActivity));
+    }
+
+    @Test
     public void testVisibility_behindTranslucentTaskFillingParentBounds_visibleBehindTranslucent() {
         // A fullscreen task with an opaque activity.
         final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),

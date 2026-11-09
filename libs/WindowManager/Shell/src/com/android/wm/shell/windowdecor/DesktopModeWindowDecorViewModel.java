@@ -539,6 +539,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     @OptIn(markerClass = ExperimentalCoroutinesApi.class)
     private void onInit() {
+        WaydroidHostWindow.init(mTaskOrganizer, mDisplayController, mMainExecutor,
+                mTransitions, taskId -> {
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+            return decoration == null ? null : decoration.getTaskInfo();
+        });
         mShellController.addKeyguardChangeListener(mDesktopModeKeyguardChangeListener);
         mShellCommandHandler.addDumpCallback(this::dump, this);
         mDisplayInsetsController.addGlobalInsetsChangedListener(
@@ -785,6 +790,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private void onToggleSizeInteraction(
             int taskId, @NonNull ToggleTaskSizeInteraction.AmbiguousSource source,
             @Nullable InputMethod inputMethod) {
+        if (WaydroidHostWindow.setMode(taskId, 1)) return;
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
         if (decoration == null) {
             return;
@@ -824,6 +830,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private void onEnterOrExitImmersive(RunningTaskInfo taskInfo) {
+        if (WaydroidHostWindow.setMode(taskInfo.taskId, 2)) return;
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
         if (decoration == null) {
             return;
@@ -930,6 +937,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private void moveToFullscreen(int taskId) {
+        if (WaydroidHostWindow.setMode(taskId, 2)) return;
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
         if (decoration == null) {
             return;
@@ -1763,6 +1771,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     .fromDesktopDecoration(desktopModeWindowDecoration);
         }
         mWindowDecorByTaskId.put(taskInfo.taskId, windowDecoration);
+        WaydroidHostWindow.onTaskDecorated(taskInfo.taskId);
 
         final TaskPositioner taskPositioner = mTaskPositionerFactory.create(
                 mTaskOrganizer,

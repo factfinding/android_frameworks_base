@@ -504,6 +504,7 @@ class DragResizeInputListener implements AutoCloseable {
         private DragResizeWindowGeometry mDragResizeWindowGeometry;
         private Region mTouchRegion;
         private boolean mShouldHandleEvents;
+        private boolean mHostResizing;
         private int mLastCursorType = PointerIcon.TYPE_DEFAULT;
         private Rect mDragStartTaskBounds;
         // The id of the particular pointer in a MotionEvent that we are listening to for drag
@@ -620,6 +621,14 @@ class DragResizeInputListener implements AutoCloseable {
 
         @Override
         public boolean handleMotionEvent(View v, MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) mHostResizing = false;
+            if (mHostResizing) {
+                if (e.getActionMasked() == MotionEvent.ACTION_UP
+                        || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    mHostResizing = false;
+                }
+                return true;
+            }
             boolean result = false;
 
             // Check if this is a touch event vs mouse event.
@@ -641,6 +650,12 @@ class DragResizeInputListener implements AutoCloseable {
                                 y);
                         ProtoLog.d(WM_SHELL_DESKTOP_MODE,
                                 "%s: Handling action down, update ctrlType to %d", TAG, ctrlType);
+                        if (WaydroidHostWindow.beginResize(mTaskInfo.taskId, ctrlType, e)) {
+                            mHostResizing = true;
+                            mShouldHandleEvents = false;
+                            mDragPointerId = -1;
+                            return true;
+                        }
                         mDragStartTaskBounds = mCallback.onDragPositioningStart(ctrlType,
                                 e.getDisplayId(), rawX, rawY, getInputMethodFromMotionEvent(e));
                         mLastMotionEventOnDown = MotionEvent.obtain(e);

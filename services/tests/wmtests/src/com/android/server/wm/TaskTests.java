@@ -70,6 +70,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
@@ -1032,6 +1033,37 @@ public class TaskTests extends WindowTestsBase {
         fullscreenTask.onConfigurationChanged(fullscreenTask.getParent().getConfiguration());
 
         assertEquals(originalTaskBounds, fullscreenTask.getBounds());
+    }
+
+    @Test
+    public void testWaydroidHostFullscreenUsesEntireCanvas() {
+        checkWaydroidFreeformInsets(true);
+    }
+
+    @Test
+    public void testWaydroidFullUiKeepsStableCaptionInsets() {
+        checkWaydroidFreeformInsets(false);
+    }
+
+    private void checkWaydroidFreeformInsets(boolean seamless) {
+        final Task task = createTask(mDisplayContent,
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
+        final Rect displayBounds = new Rect(mDisplayContent.getBounds());
+        final Rect stableBounds = new Rect(displayBounds);
+        stableBounds.top += 31;
+        stableBounds.bottom -= 63;
+        doAnswer(invocation -> {
+            ((Rect) invocation.getArgument(0)).set(stableBounds);
+            return null;
+        }).when(mDisplayContent).getStableRect(any(Rect.class));
+        doReturn(seamless).when(task).isWaydroidSeamlessTask();
+        task.setBounds(displayBounds);
+        task.resolveOverrideConfiguration(task.getParent().getConfiguration());
+        final Rect resolved = task.getResolvedOverrideConfiguration()
+                .windowConfiguration.getBounds();
+        assertEquals(seamless ? displayBounds.top : stableBounds.top, resolved.top);
+        assertEquals(displayBounds.width(), resolved.width());
+        assertEquals(displayBounds.height(), resolved.height());
     }
 
     @Test

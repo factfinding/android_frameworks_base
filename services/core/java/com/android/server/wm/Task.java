@@ -2337,10 +2337,12 @@ class Task extends TaskFragment {
         final Rect parentBounds =
                 new Rect(newParentConfig.windowConfiguration.getBounds());
         final DisplayContent display = getDisplayContent();
-        if (display != null) {
+        if (display != null && !isWaydroidSeamlessTask()) {
             // If a freeform window moves below system bar, there is no way to move it again
             // by touch. Because its caption is covered by system bar. So we exclude them
             // from root task bounds. and then caption will be shown inside stable area.
+            // Independent host windows have no Android system bars above them;
+            // reserving these insets would clip a host fullscreen task.
             final Rect stableBounds = new Rect();
             display.getStableRect(stableBounds);
             parentBounds.intersect(stableBounds);
@@ -3125,8 +3127,22 @@ class Task extends TaskFragment {
     @Override
     void setInitialSurfaceControlProperties(SurfaceControl.Builder b) {
         b.setEffectLayer().setMetadata(METADATA_TASK_ID, mTaskId);
+        b.setName(getWaydroidSurfaceName(getName()));
         super.setInitialSurfaceControlProperties(b);
         getPendingTransaction().setSecure(mSurfaceControl, isSecure());
+    }
+
+    /** Identifies a task's surfaces to the Waydroid host window compositor. */
+    String getWaydroidSurfaceName(String name) {
+        final Intent intent = getBaseIntent();
+        final ComponentName component = intent != null ? intent.getComponent() : null;
+        if (component == null) {
+            // Organizer-created root tasks have no application identity of their own.
+            return name;
+        }
+        final String packagePrefix = component.getPackageName() + "/";
+        return "TID:" + mTaskId + "#"
+                + (name.startsWith(packagePrefix) ? name : packagePrefix + name);
     }
 
     /** Checking if self or its child tasks are animated by recents animation. */

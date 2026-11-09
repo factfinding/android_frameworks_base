@@ -166,6 +166,11 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
     }
 
     private void onInit() {
+        WaydroidHostWindow.init(mTaskOrganizer, mDisplayController, mMainExecutor,
+                mTransitions, taskId -> {
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+            return decoration == null ? null : decoration.getTaskInfo();
+        });
         try {
             mWindowManager.registerSystemGestureExclusionListener(mGestureExclusionListener,
                     mContext.getDisplayId());
@@ -361,6 +366,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                         mDesktopConfig)
                 );
         mWindowDecorByTaskId.put(taskInfo.taskId, windowDecoration);
+        WaydroidHostWindow.onTaskDecorated(taskInfo.taskId);
 
         final FluidResizeTaskPositioner taskPositioner =
                 new FluidResizeTaskPositioner(mTaskOrganizer, mTransitions, windowDecoration,
@@ -388,6 +394,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
 
         private int mDragPointerId = -1;
         private boolean mIsDragging;
+        private final WaydroidCaptionMove mWaydroidCaptionMove = new WaydroidCaptionMove();
 
         private CaptionTouchEventListener(
                 RunningTaskInfo taskInfo,
@@ -412,6 +419,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                 // doesn't matter.
                 mTaskOperations.minimizeTask(mTaskToken, mTaskId, /* isLastTask= */ false);
             } else if (id == R.id.maximize_window) {
+                if (WaydroidHostWindow.setMode(mTaskId, 1)) return;
                 RunningTaskInfo taskInfo = mTaskOrganizer.getRunningTaskInfo(mTaskId);
                 final DisplayAreaInfo rootDisplayAreaInfo =
                         mRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(taskInfo.displayId);
@@ -489,6 +497,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
             if (taskInfo.getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
                 return false;
             }
+            if (mWaydroidCaptionMove.onMotionEvent(mTaskId, e, true)) return true;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     mDragPointerId = e.getPointerId(0);

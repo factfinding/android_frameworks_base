@@ -90,6 +90,7 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.os.SystemProperties;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.Slog;
@@ -1348,6 +1349,12 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         return abort;
     }
 
+    boolean isWaydroidSeamlessTask() {
+        return asTask() != null && inFreeformWindowingMode()
+                && SystemProperties.getBoolean("persist.waydroid.multi_windows", false)
+                && !"Waydroid".equals(SystemProperties.get("waydroid.active_apps", "Waydroid"));
+    }
+
     /**
      * Returns the visibility state of this TaskFragment.
      *
@@ -1432,6 +1439,13 @@ class TaskFragment extends WindowContainer<WindowContainer> {
 
             // Must fill the parent to affect visibility.
             boolean affectsSiblingVisibility = other.fillsParentBounds();
+            final TaskFragment otherFragment = other.asTaskFragment();
+            if (isWaydroidSeamlessTask() && otherFragment != null
+                    && otherFragment.isWaydroidSeamlessTask()) {
+                // These tasks have independent host windows. Filling the backing
+                // canvas (host fullscreen) must not stop sibling applications.
+                affectsSiblingVisibility = false;
+            }
             if (mEnableSeeThroughTaskFragments) {
                 // It also must have filling content itself, to prevent empty or only partially
                 // occluding containers from affecting visibility.

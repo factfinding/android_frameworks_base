@@ -47,6 +47,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.windowdecor.WaydroidHostWindow
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.recents.RecentTasksController
@@ -289,6 +290,7 @@ fun calculateAspectRatio(taskInfo: TaskInfo): Float {
 
 /** Returns whether the task is maximized. */
 fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean {
+    WaydroidHostWindow.getMaximized(taskInfo.taskId)?.let { return it }
     val stableBounds = Rect()
     displayLayout.getStableBounds(stableBounds)
     val currentTaskBounds = taskInfo.configuration.windowConfiguration.bounds

@@ -210,7 +210,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.MessageQueue;
 import android.os.ParcelFileDescriptor;
-import android.os.PatternMatcher;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
@@ -1374,11 +1373,8 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         String packageName = context.getPackageName();
-        mFakeClickAsTouch = Arrays.stream(SystemProperties.get("persist.waydroid.fake_touch").split(","))
-            .map(x -> x.replace(".", "\\."))
-            .map(x -> x.replace("*", ".*"))
-            .map(x -> new PatternMatcher(x, PatternMatcher.PATTERN_SIMPLE_GLOB))
-            .anyMatch(p -> p.match(packageName));
+        mFakeClickAsTouch = com.android.internal.util.WaydroidAppCompat
+                .isMouseAsTouchEnabled(packageName);
 
         if (mFakeClickAsTouch)
             Log.d(TAG, "Faking touch inputs for " + packageName);

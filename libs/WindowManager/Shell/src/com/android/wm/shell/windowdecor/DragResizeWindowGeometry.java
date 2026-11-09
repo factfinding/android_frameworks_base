@@ -226,18 +226,19 @@ public final class DragResizeWindowGeometry {
     @DragPositioningCallback.CtrlType
     private int calculateEdgeResizeCtrlType(float x, float y) {
         int ctrlType = CTRL_TYPE_UNDEFINED;
-        // mTaskCornerRadius is only used in comparing with corner regions. Comparisons with
-        // sides will use the bounds specified in setGeometry and not go into task bounds.
-        if (x < mTaskCornerRadius) {
+        // Square corners must still permit the inset edge handle. Seamless
+        // surfaces cannot receive pointer events outside their host window.
+        final int edgeInset = Math.max(mTaskCornerRadius, mResizeHandleEdgeInset);
+        if (x < edgeInset) {
             ctrlType |= CTRL_TYPE_LEFT;
         }
-        if (x > mTaskSize.getWidth() - mTaskCornerRadius) {
+        if (x > mTaskSize.getWidth() - edgeInset) {
             ctrlType |= CTRL_TYPE_RIGHT;
         }
-        if (y < mTaskCornerRadius) {
+        if (y < edgeInset) {
             ctrlType |= CTRL_TYPE_TOP;
         }
-        if (y > mTaskSize.getHeight() - mTaskCornerRadius) {
+        if (y > mTaskSize.getHeight() - edgeInset) {
             ctrlType |= CTRL_TYPE_BOTTOM;
         }
         // If the touch is within one of the four corners, check if it is within the bounds of the

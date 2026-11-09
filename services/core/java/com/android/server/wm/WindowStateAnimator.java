@@ -311,10 +311,12 @@ class WindowStateAnimator {
             final int format = isHwAccelerated ? PixelFormat.TRANSLUCENT : attrs.format;
 
             mTitle = attrs.getTitle().toString();
+            final Task task = mWin.getTask();
+            final String surfaceName = task != null ? task.getWaydroidSurfaceName(mTitle) : mTitle;
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "new SurfaceControl");
             mSurfaceControl = mWin.makeSurface()
                     .setParent(mWin.mSurfaceControl)
-                    .setName(mTitle)
+                    .setName(surfaceName)
                     .setFormat(format)
                     .setFlags(flags)
                     .setMetadata(METADATA_WINDOW_TYPE, attrs.type)
