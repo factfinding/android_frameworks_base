@@ -10672,8 +10672,13 @@ public final class ViewRootImpl implements ViewParent,
         if (mFakeClickAsTouch && q.mEvent instanceof MotionEvent) {
             MotionEvent ev = (MotionEvent) q.mEvent;
             int action = ev.getAction();
-            if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP) {
-                ev.setSource(4098);
+            // Only mouse input becomes touch input. Gamepad and joystick motion is
+            // ACTION_MOVE too, and as touch input it would press at the axis values,
+            // near (0, 0).
+            if (ev.isFromSource(InputDevice.SOURCE_MOUSE)
+                    && (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN
+                            || action == MotionEvent.ACTION_UP)) {
+                ev.setSource(InputDevice.SOURCE_TOUCHSCREEN);
             }
         }
 
