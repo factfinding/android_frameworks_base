@@ -3754,6 +3754,14 @@ public final class PowerManagerService extends SystemService
                         "android.server.power:DREAM_FINISHED", Process.SYSTEM_UID,
                         mContext.getOpPackageName(), Process.SYSTEM_UID);
                     mWaydroidHardware.suspend();
+                    // suspend() returns once the host has resumed the container.
+                    // The time spent frozen counted as inactivity, so without a
+                    // new timeout Android was suspended again before the window
+                    // of the application that resumed it appeared.
+                    if (userActivityNoUpdateLocked(powerGroup, mClock.uptimeMillis(),
+                            PowerManager.USER_ACTIVITY_EVENT_OTHER, 0, Process.SYSTEM_UID)) {
+                        changed = true;
+                    }
                 }
             }
         }
