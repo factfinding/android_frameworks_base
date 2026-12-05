@@ -3753,7 +3753,12 @@ public final class PowerManagerService extends SystemService
                         PowerManager.WAKE_REASON_UNKNOWN,
                         "android.server.power:DREAM_FINISHED", Process.SYSTEM_UID,
                         mContext.getOpPackageName(), Process.SYSTEM_UID);
-                    mWaydroidHardware.suspend();
+                    WaydroidSuspendTracker.suspended(SystemClock.uptimeMillis());
+                    try {
+                        mWaydroidHardware.suspend();
+                    } finally {
+                        WaydroidSuspendTracker.resumed(SystemClock.uptimeMillis());
+                    }
                     // suspend() returns once the host has resumed the container.
                     // The time spent frozen counted as inactivity, so without a
                     // new timeout Android was suspended again before the window

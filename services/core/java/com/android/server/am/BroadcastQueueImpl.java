@@ -97,6 +97,7 @@ import com.android.server.am.BroadcastProcessQueue.BroadcastRecordConsumer;
 import com.android.server.am.BroadcastRecord.DeliveryState;
 import com.android.server.pm.UserJourneyLogger;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.power.WaydroidSuspendTracker;
 import com.android.server.utils.AnrTimer;
 
 import dalvik.annotation.optimization.NeverCompile;
@@ -1304,6 +1305,18 @@ class BroadcastQueueImpl extends BroadcastQueue {
 
     @GuardedBy("mService")
     private void deliveryTimeoutLocked(@NonNull BroadcastProcessQueue queue) {
+        if (queue.isActive()) {
+            // Time Waydroid kept Android suspended does not count.
+            final BroadcastRecord r = queue.getActive();
+            final long timeout = r.isForeground() ? mFgConstants.TIMEOUT : mBgConstants.TIMEOUT;
+            final long remaining = timeout - WaydroidSuspendTracker.runningMillis(
+                    r.scheduledTime[queue.getActiveIndex()], SystemClock.uptimeMillis());
+            if (remaining > 0) {
+                mAnrTimer.discard(queue);
+                startDeliveryTimeoutLocked(queue, (int) remaining);
+                return;
+            }
+        }
         finishReceiverActiveLocked(queue, BroadcastRecord.DELIVERY_TIMEOUT,
                 "deliveryTimeoutLocked");
         demoteFromRunningLocked(queue);

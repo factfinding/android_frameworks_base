@@ -335,6 +335,13 @@ public class Watchdog implements Dumpable {
             return mHandler.getLooper().getQueue().isPolling();
         }
 
+        /** Does not count {@code millis} as time the pending check waited. */
+        void discountLocked(long millis) {
+            if (!mCompleted) {
+                mStartTimeMillis += millis;
+            }
+        }
+
         public int getCompletionStateLocked() {
             if (mCompleted) {
                 return COMPLETED;
@@ -895,11 +902,24 @@ public class Watchdog implements Dumpable {
                     if (Debug.isDebuggerConnected()) {
                         debuggerWasConnected = 2;
                     }
+                    final long waitStart = SystemClock.uptimeMillis();
                     try {
                         mLock.wait(timeout);
                         // Note: mHandlerCheckers and mMonitorChecker may have changed after waiting
                     } catch (InterruptedException e) {
                         Log.wtf(TAG, e);
+                    }
+                    // A wait that ends more than a check interval late means that
+                    // system_server did not run: Waydroid suspends Android by
+                    // freezing its container, and uptime keeps running. The frozen
+                    // time is not time a check was blocked; counted, it made the
+                    // first evaluation after a resume kill system_server.
+                    final long late = SystemClock.uptimeMillis() - waitStart - timeout;
+                    if (late > checkIntervalMillis) {
+                        Slog.i(TAG, "Not running for " + late + " ms, not counted");
+                        for (int i = 0; i < mHandlerCheckers.size(); i++) {
+                            mHandlerCheckers.get(i).checker().discountLocked(late);
+                        }
                     }
                     if (Debug.isDebuggerConnected()) {
                         debuggerWasConnected = 2;

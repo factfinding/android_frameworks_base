@@ -249,6 +249,7 @@ import com.android.server.am.LowMemDetector.MemFactor;
 import com.android.server.am.ServiceRecord.ShortFgsInfo;
 import com.android.server.am.ServiceRecord.TimeLimitedFgsInfo;
 import com.android.server.pm.KnownPackages;
+import com.android.server.power.WaydroidSuspendTracker;
 import com.android.server.uri.NeededUriGrants;
 import com.android.server.utils.AnrTimer;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
@@ -7874,12 +7875,15 @@ public final class ActiveServices {
                 long nextTime = 0;
                 for (int i = psr.numberOfExecutingServices() - 1; i >= 0; i--) {
                     ServiceRecord sr = psr.getExecutingServiceAt(i);
-                    if (sr.executingStart < maxTime) {
+                    // Time Waydroid kept Android suspended does not count.
+                    final long start = now - WaydroidSuspendTracker.runningMillis(
+                            sr.executingStart, now);
+                    if (start < maxTime) {
                         timeout = sr;
                         break;
                     }
-                    if (sr.executingStart > nextTime) {
-                        nextTime = sr.executingStart;
+                    if (start > nextTime) {
+                        nextTime = start;
                     }
                 }
                 if (timeout != null && mAm.mProcessList.isInLruListLOSP(proc)) {
@@ -7937,6 +7941,16 @@ public final class ActiveServices {
                 if (app != null && app.isDebugging()) {
                     // The app's being debugged; let it ride
                     mServiceFGAnrTimer.discard(r);
+                    return;
+                }
+
+                // Time Waydroid kept Android suspended does not count.
+                final long remaining = mAm.mConstants.mServiceStartForegroundTimeoutMs
+                        - WaydroidSuspendTracker.runningMillis(r.fgWaitingStart,
+                                SystemClock.uptimeMillis());
+                if (remaining > 0) {
+                    mServiceFGAnrTimer.discard(r);
+                    mServiceFGAnrTimer.start(r, remaining);
                     return;
                 }
 
@@ -8054,6 +8068,7 @@ public final class ActiveServices {
             return;
         }
         r.fgWaiting = true;
+        r.fgWaitingStart = SystemClock.uptimeMillis();
         mServiceFGAnrTimer.start(r, mAm.mConstants.mServiceStartForegroundTimeoutMs);
     }
 

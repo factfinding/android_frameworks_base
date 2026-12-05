@@ -479,6 +479,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.SELinuxUtil;
+import com.android.server.power.WaydroidSuspendTracker;
 import com.android.server.power.stats.BatteryStatsImpl;
 import com.android.server.sdksandbox.SdkSandboxManagerLocal;
 import com.android.server.stats.pull.StatsPullAtomService;
@@ -5118,6 +5119,16 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     private void handleBindApplicationTimeoutSoft(ProcessRecord app, int softTimeoutMillis) {
+        // Time Waydroid kept Android suspended does not count.
+        final long remaining = softTimeoutMillis - WaydroidSuspendTracker.runningMillis(
+                app.getBindApplicationTime(), SystemClock.uptimeMillis());
+        if (remaining > 0) {
+            final Message msg = mHandler.obtainMessage(BIND_APPLICATION_TIMEOUT_SOFT_MSG, app);
+            msg.arg1 = softTimeoutMillis;
+            mHandler.sendMessageDelayed(msg, remaining);
+            return;
+        }
+
         // Similar logic as the broadcast delivery timeout:
         // instead of immediately triggering an ANR, extend the timeout by
         // the amount of time the process was runnable-but-waiting; we're

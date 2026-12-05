@@ -157,6 +157,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
     boolean delayed;        // are we waiting to start this service in the background?
     boolean fgRequired;     // is the service required to go foreground after starting?
     boolean fgWaiting;      // is a timeout for going foreground already scheduled?
+    long fgWaitingStart;    // when that timeout was scheduled
     boolean isNotAppComponentUsage; // is service binding not considered component/package usage?
     boolean systemRequestedFgToBg; //  system requested service to transition to background.
     boolean inSharedIsolatedProcess; // is the service in a shared isolated process
