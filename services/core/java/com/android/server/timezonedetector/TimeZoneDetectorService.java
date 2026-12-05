@@ -120,6 +120,13 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
 
             publishBinderService(Context.TIME_ZONE_DETECTOR_SERVICE, service);
         }
+
+        @Override
+        public void onBootPhase(int phase) {
+            if (phase == PHASE_SYSTEM_SERVICES_READY) {
+                WaydroidHostTimeZone.start(getContext(), FgThread.getHandler());
+            }
+        }
     }
 
     @NonNull
