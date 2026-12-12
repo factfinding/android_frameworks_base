@@ -226,6 +226,7 @@ import android.os.PowerManagerInternal;
 import android.os.Process;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
+import android.os.SELinux;
 import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
@@ -6972,7 +6973,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             }
             // Pull the check for build consistency outside the lock, to avoid holding the lock for
             // too long, given that `Build.isBuildConsistent()` takes relatively long.
-            boolean isBuildConsistent = Build.isBuildConsistent();
+            // Waydroid: without SELinux (hosts that do not enable it) the kernel reports sepolicy
+            // version 0, which VINTF's runtime check always rejects. A user build type, as
+            // Waydroid's device identity sets, would then warn at every boot, and in window mode
+            // the warning is a modal system dialog without a host window that takes all input.
+            boolean isBuildConsistent = !SELinux.isSELinuxEnabled() || Build.isBuildConsistent();
             synchronized (mGlobalLock) {
                 try {
                     if (AppGlobals.getPackageManager().hasSystemUidErrors()) {
